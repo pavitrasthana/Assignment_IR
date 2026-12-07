@@ -1,0 +1,52 @@
+Pavitr Asthana
+Kanpur, India
+Mobile: +91 7275019026
+Email: pavitr.asthana@gmail.com
+LinkedIn
+Github
+Career Summary
+Software Engineer with 4+ years of experience building high-performance, low-latency systems in modern
+C++. Specialized in system design, multithreading, and memory management for large-scale, data-driven
+runtime architectures, with a consistent record of measurable performance gains.
+Skills
+Languages: C++, Python
+Core C++ & Software Engineering: Object-Oriented Design,DesignPatterns, STL, Multithreading , Data
+Structure and Algorithm
+Systems&Architecture: SystemDesign,ModularandEvent-DrivenArchitecture,DataProcessingPipelines,REST
+APIs
+Performance: Profiling, Performance Optimization, Memory Management, Debugging
+Tools: Git, Visual Studio, Jira, Postman, Unreal Engine,Claude,ChatGPT,Gemini
+Experience
+SDE-I | Arrise Solutions
+October 2024 - Present
+• Designed modular, event-driven C++ architectures for large-scale simulation workflows, decoupling
+core runtime components to improve maintainability and reduce integration time.
+• Engineered high-performance data pipelines for validation, serialization, and runtime processing — im-
+proving processing efficiency by 40% and cutting manual effort by 50%.
+• Built reusable developer tools, runtime frameworks, and plugins, accelerating feature delivery by 30%
+and streamlining backend integration.
+Software Engineer | Viitorcloud Technologies
+May 2023 - October 2024
+• Developed modular C++ software systems and reusable runtime frameworks for real-time engine envi-
+ronments, improving feature delivery by 30%.
+• Built extensible runtime components and plugins while collaborating with cross-functional teams to de-
+liver scalable, production-ready software.
+• Enhanced application stability through debugging, profiling, and root cause analysis, reducing integra-
+tion issues by 10%.
+Infosys Ltd || Systems Engineer
+Sept 2021 - March 2023
+• Validated REST APIs, backend services, and database operations using Postman and SQL, ensuring data
+integrity across enterprise banking systems.
+• Performed root-cause analysis on logs and system diagnostics to resolve integration issues and improve
+software reliability.
+Infosys Ltd || Systems Engineer Trainee
+Feb,2021 - May,2021
+• A three months internship program where I was trained in MongoDb,Angular,NodeJs and ExpressJs.
+Education
+MTech in Data Science and Engineering - BITS Pilani
+Expected 2027
+Relevant Coursework: Recommendation Pipeline
+BTech in Computer Science and Engineering (2021)
+Dr APJ Abdul Kalam Technical University
+GPA: 78.8
+1

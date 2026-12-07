@@ -1,0 +1,121 @@
+Pavitr Asthana
+Kanpur , India - 208024
+Email-id : pavitr.asthana@gmail.com
+Mobile No.: 7275019026
+Linkedin: View Profile.
+Github: Github Profile.
+ACADEMIC DETAILS
+Qualifications
+Institute
+University
+Year
+CGPA%
+MTech in Data Science and Engineering
+Bits
+-
+Pursuing
+-
+B.Tech(Computer Science and Engineering )
+Pranveer Singh
+AKTU
+2021
+78.8
+Institute of Technology
+Intermediate
+United Public School
+ISC
+2017
+73.2
+Highschool
+United Public School
+ICSE
+2015
+77.5
+PROFESSIONAL SUMMARY
+Software Engineer with 4+ years of experience developing high-performance C++ applications, runtime systems,
+simulation software and reusable engineering tools. Experienced in Modern C++, STL, Object-Oriented Program-
+ming, Serialization, JSON, REST APIs, Debugging and Performance Optimization. Currently pursuing M.Tech in
+Data Science & Engineering.
+TECHNICAL SKILLS
+• Languages
+◦C++,C#,Java,Python
+• Programming
+◦STL
+◦Object Oriented Design
+◦Multithreading
+◦Data Processing
+◦API Integration
+• Performance and Debugging
+◦Profiling and Debugging
+◦Optimization
+• Tools
+◦JIRA
+◦Postman
+◦Visual Studio
+◦Putty
+◦Git
+• Database
+◦Oracle
+
+◦SQL
+EXPERIENCE
+• SDE-1, Arrise Solutions
+October,2024 - Present
+◦Engineered high-performance simulation software using Modern C++ with a focus on modular, reusable
+software architecture.
+◦Designed and developed configurable runtime components supporting scalable simulation workflows.
+◦Developed C++ libraries and tooling for structured data collection, validation, serialization, and pre-
+processing.
+◦Built reusable software components integrating runtime systems with backend processing pipelines.
+◦Optimized performance-critical software through profiling, debugging, and runtime performance anal-
+ysis.
+◦Collaborated with cross-functional engineering teams to deliver scalable, maintainable, and production-
+ready software.
+• Software Engineer, Viitorcloud Technologies
+May,2023 - October,2024
+◦Developed reusable C++ software components, runtime systems, and engineering tools for production
+applications.
+◦Designed modular software architecture using object-oriented programming principles to improve
+maintainability and extensibility.
+◦Implemented plugin-based framework components supporting configurable runtime functionality.
+◦Developed REST API integrations, JSON parsing, deserialization, and runtime resource management
+systems.
+◦Diagnosed and resolved runtime, engine, and software integration issues through debugging, profil-
+ing, and root-cause analysis.
+◦Collaborated with multidisciplinary engineering teams to design and deliver scalable software solu-
+tions.
+• Systems Engineer, INFOSYS LTD
+Sep,2021 - March,2023
+◦Supported enterprise banking software deployment, validation, and production support for Finacle
+solutions.
+◦Developed and executed validation scenarios to verify enterprise software functionality.
+◦Validated backend REST APIs and database operations using Postman and SQL.
+◦Investigated software defects through log analysis, debugging, and root-cause investigation.
+◦Collaborated with development and testing teams to resolve software integration and production is-
+sues.
+MAJOR PROJECTS AND SEMINAR
+• Simulations system
+◦Developed C++ validation and processing tools for large-scale simulation data.
+◦Built serialization and export pipelines for transforming structured runtime data.
+◦Designed configurable event-driven runtime systems to improve modularity and maintainability.
+◦Enhanced plugin-based software components to support extensible runtime behavior.
+◦Collaborated with cross-functional engineering teams to support production simulation workflows.
+• Data Processing Engine
+◦Designed and implemented high-performance C++ data conversion pipelines.
+◦Developed serialization utilities for structured runtime data.
+◦Built efficient runtime data loading systems for processing large datasets.
+◦Improved runtime performance through optimized storage and loading mechanisms.
+• Classified Project
+◦Developed C++ tooling for structured data acquisition and pre-processing.
+◦As a programmer, I created:
+
+◦Developed C++ and python tooling for structured data acquisition supporting simulation pipelines.)
+◦Built Python data transformation pipelines supporting downstream processing systems.
+◦Automated collection, validation, and preparation of structured datasets.
+• Runtime Content Management
+◦Developed a C++ application integrating REST APIs and asynchronous asset loading.
+◦Implemented JSON parsing, deserialization, and runtime resource management.
+◦Built systems for dynamic runtime content generation and processing.
+CERTIFICATIONS
+• ISTQB (International Software Testing and Qualifications Board) CTFL certified.
+• ISTQB Certified Tester Foundation Level – Accredited by Protest Solutions.

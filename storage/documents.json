@@ -1,0 +1,22 @@
+[
+    {
+        "document_id": "UPLOAD_6f5cdcab84b8",
+        "filename": "NativeC.pdf",
+        "file_type": "pdf",
+        "source": "uploaded",
+        "original_file": "storage/uploads/UPLOAD_6f5cdcab84b8.pdf",
+        "extracted_file": "storage/extracted_text/UPLOAD_6f5cdcab84b8.txt",
+        "file_hash": "4fabaa1dd8e9832fd504160d1692c4fffe202ac29aeccf3dd1081c6dfcdc6b62",
+        "word_count": 568
+    },
+    {
+        "document_id": "UPLOAD_b398853c3df9",
+        "filename": "Pavitr_Asthana.pdf",
+        "file_type": "pdf",
+        "source": "uploaded",
+        "original_file": "storage/uploads/UPLOAD_b398853c3df9.pdf",
+        "extracted_file": "storage/extracted_text/UPLOAD_b398853c3df9.txt",
+        "file_hash": "869d90f61bc935a4105b6d074e4ec0f7a806d25210064ad9209adc059d9a4372",
+        "word_count": 323
+    }
+]
