@@ -16,10 +16,15 @@ from modules.storage_manager import (
     get_storage_stats
 )
 
+from modules.preprocessing import (
+    preprocess_text,
+    compare_stemming_lemmatization
+)
 
-# ==================================================
+
+# --------------------------------------------------
 # 1. APPLICATION CONFIGURATION
-# ==================================================
+# --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -33,16 +38,11 @@ st.set_page_config(
 )
 
 
-# ==================================================
-# 2. INITIALIZE PERSISTENT STORAGE
-# ==================================================
+# --------------------------------------------------
+# 2. INITIALIZE STORAGE AND SESSION STATE
+# --------------------------------------------------
 
 initialize_storage()
-
-
-# ==================================================
-# 3. INITIALIZE SESSION STATE
-# ==================================================
 
 if "documents" not in st.session_state:
 
@@ -52,16 +52,22 @@ if "documents" not in st.session_state:
 
     uploaded_documents = load_stored_documents()
 
-    # Combine benchmark documents and persisted uploads.
     st.session_state.documents = {
         **cranfield_documents,
         **uploaded_documents
     }
 
 
-# ==================================================
-# 4. HEADER
-# ==================================================
+if "preprocessing_result" not in st.session_state:
+    st.session_state.preprocessing_result = None
+
+if "preprocessing_document_id" not in st.session_state:
+    st.session_state.preprocessing_document_id = None
+
+
+# --------------------------------------------------
+# 3. HEADER
+# --------------------------------------------------
 
 st.title("Information Retrieval System")
 
@@ -72,9 +78,9 @@ st.caption(
 st.divider()
 
 
-# ==================================================
-# 5. SIDEBAR NAVIGATION
-# ==================================================
+# --------------------------------------------------
+# 4. SIDEBAR NAVIGATION
+# --------------------------------------------------
 
 page = st.sidebar.radio(
     "Navigation",
@@ -91,9 +97,9 @@ page = st.sidebar.radio(
 )
 
 
-# ==================================================
-# 6. DOCUMENT COLLECTION
-# ==================================================
+# --------------------------------------------------
+# 5. DOCUMENT COLLECTION PAGE
+# --------------------------------------------------
 
 if page == "Document Collection":
 
@@ -101,40 +107,20 @@ if page == "Document Collection":
 
     documents = st.session_state.documents
 
-    # ----------------------------------------------
-    # DOCUMENT STATISTICS
-    # ----------------------------------------------
-
     total_documents = len(documents)
 
     cranfield_count = sum(
-        1
-        for doc in documents.values()
+        1 for doc in documents.values()
         if doc["source"] == "cranfield"
     )
 
-    uploaded_count = sum(
-        1
-        for doc in documents.values()
-        if doc["source"] == "uploaded"
-    )
+    uploaded_count = total_documents - cranfield_count
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "Total Documents",
-        total_documents
-    )
-
-    col2.metric(
-        "Cranfield Documents",
-        cranfield_count
-    )
-
-    col3.metric(
-        "Uploaded Documents",
-        uploaded_count
-    )
+    col1.metric("Total Documents", total_documents)
+    col2.metric("Cranfield Documents", cranfield_count)
+    col3.metric("Uploaded Documents", uploaded_count)
 
     st.divider()
 
@@ -165,9 +151,7 @@ if page == "Document Collection":
 
         if not uploaded_files:
 
-            st.warning(
-                "Please select documents first."
-            )
+            st.warning("Please select documents first.")
 
         else:
 
@@ -177,58 +161,37 @@ if page == "Document Collection":
 
             progress = st.progress(0)
 
-            status_text = st.empty()
-
             for i, uploaded_file in enumerate(uploaded_files):
 
                 try:
 
-                    status_text.write(
-                        f"Processing: {uploaded_file.name}"
-                    )
-
-                    # Step 1: Extract document text.
                     extracted_text = extract_uploaded_file(
                         uploaded_file
                     )
 
-                    # Step 2: Save original file and extracted text.
-                    # save_document returns (document_id, status).
                     document_id, status = save_document(
                         uploaded_file,
                         extracted_text
                     )
 
-                    # Step 3: Handle duplicate documents.
                     if status == "duplicate":
 
                         duplicate_count += 1
 
                     else:
 
-                        extension = (
-                            Path(uploaded_file.name)
-                            .suffix
-                            .lower()
-                            .replace(".", "")
-                        )
+                        extension = Path(
+                            uploaded_file.name
+                        ).suffix.lower().replace(".", "")
 
-                        # Step 4: Add saved document to session.
                         st.session_state.documents[document_id] = {
 
                             "document_id": document_id,
-
                             "filename": uploaded_file.name,
-
                             "file_type": extension,
-
                             "source": "uploaded",
-
                             "text": extracted_text,
-
-                            "word_count": len(
-                                extracted_text.split()
-                            )
+                            "word_count": len(extracted_text.split())
                         }
 
                         success_count += 1
@@ -243,68 +206,21 @@ if page == "Document Collection":
                     (i + 1) / len(uploaded_files)
                 )
 
-            status_text.empty()
-
-            # --------------------------------------
-            # UPLOAD RESULTS
-            # --------------------------------------
-
-            if success_count > 0:
-
+            if success_count:
                 st.success(
-                    f"Successfully saved {success_count} document(s) permanently."
+                    f"{success_count} documents saved permanently."
                 )
 
-            if duplicate_count > 0:
-
+            if duplicate_count:
                 st.info(
-                    f"Skipped {duplicate_count} duplicate document(s)."
+                    f"{duplicate_count} duplicate documents skipped."
                 )
 
-            if failed_files:
-
-                st.error(
-                    f"{len(failed_files)} document(s) failed."
-                )
-
-                for error in failed_files:
-                    st.error(error)
-
-            if success_count == 0 and duplicate_count == 0 and not failed_files:
-
-                st.warning(
-                    "No documents were processed."
-                )
+            for error in failed_files:
+                st.error(error)
 
     # ----------------------------------------------
-    # PERSISTENT STORAGE STATISTICS
-    # ----------------------------------------------
-
-    st.divider()
-
-    st.subheader("Persistent Storage")
-
-    storage_stats = get_storage_stats()
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Stored Uploads",
-        storage_stats["total_uploaded"]
-    )
-
-    col2.metric(
-        "Original File Size",
-        f"{storage_stats['original_size'] / 1024:.2f} KB"
-    )
-
-    col3.metric(
-        "Extracted Text Size",
-        f"{storage_stats['extracted_size'] / 1024:.2f} KB"
-    )
-
-    # ----------------------------------------------
-    # AVAILABLE DOCUMENTS
+    # DOCUMENT TABLE
     # ----------------------------------------------
 
     st.divider()
@@ -318,17 +234,11 @@ if page == "Document Collection":
     for doc_id, doc in documents.items():
 
         document_data.append({
-
             "Document ID": doc_id,
-
             "Filename": doc["filename"],
-
             "Format": doc["file_type"].upper(),
-
             "Source": doc["source"],
-
             "Word Count": doc["word_count"]
-
         })
 
     dataframe = pd.DataFrame(document_data)
@@ -350,30 +260,19 @@ if page == "Document Collection":
     if documents:
 
         selected_id = st.selectbox(
-            "Select a document",
+            "Select a document to preview",
             list(documents.keys()),
             format_func=lambda doc_id: (
                 f"{documents[doc_id]['filename']} ({doc_id})"
-            )
+            ),
+            key="collection_preview_select"
         )
 
         selected_document = documents[selected_id]
 
-        st.write(
-            f"**Filename:** {selected_document['filename']}"
-        )
-
-        st.write(
-            f"**Format:** {selected_document['file_type'].upper()}"
-        )
-
-        st.write(
-            f"**Source:** {selected_document['source']}"
-        )
-
-        st.write(
-            f"**Word Count:** {selected_document['word_count']}"
-        )
+        st.write(f"**Filename:** {selected_document['filename']}")
+        st.write(f"**Format:** {selected_document['file_type'].upper()}")
+        st.write(f"**Word Count:** {selected_document['word_count']}")
 
         st.text_area(
             "Extracted Document Text",
@@ -382,55 +281,358 @@ if page == "Document Collection":
             disabled=True
         )
 
-    else:
+    # ----------------------------------------------
+    # STORAGE STATISTICS
+    # ----------------------------------------------
 
-        st.info(
-            "No documents are currently available."
-        )
+    st.divider()
+
+    st.subheader("Persistent Storage")
+
+    storage_stats = get_storage_stats()
+
+    storage_col1, storage_col2, storage_col3 = st.columns(3)
+
+    storage_col1.metric(
+        "Stored Uploads",
+        storage_stats["total_uploaded"]
+    )
+
+    storage_col2.metric(
+        "Original File Size",
+        f"{storage_stats['original_size'] / 1024:.2f} KB"
+    )
+
+    storage_col3.metric(
+        "Extracted Text Size",
+        f"{storage_stats['extracted_size'] / 1024:.2f} KB"
+    )
 
 
-# ==================================================
-# 7. TEXT PREPROCESSING
-# ==================================================
+# --------------------------------------------------
+# 6. TEXT PREPROCESSING PAGE
+# --------------------------------------------------
 
 elif page == "Text Preprocessing":
 
     st.header("Text Preprocessing")
 
-    st.info(
-        "Preprocessing module will be implemented in the next phase."
+    st.write(
+        "Configure preprocessing options and observe how "
+        "each operation transforms the selected document."
     )
 
+    documents = st.session_state.documents
 
-# ==================================================
-# 8. INDEX EXPLORER
-# ==================================================
+    if not documents:
+
+        st.warning("No documents are available. Add documents first.")
+
+    else:
+
+        # ------------------------------------------
+        # DOCUMENT SELECTION
+        # ------------------------------------------
+
+        document_ids = list(documents.keys())
+
+        selected_id = st.selectbox(
+            "Select a document",
+            document_ids,
+            format_func=lambda doc_id: (
+                f"{documents[doc_id]['filename']} ({doc_id})"
+            ),
+            key="preprocessing_document_select"
+        )
+
+        selected_document = documents[selected_id]
+
+        original_text = selected_document["text"]
+
+        st.caption(
+            f"Selected: {selected_document['filename']} | "
+            f"Format: {selected_document['file_type'].upper()}"
+        )
+
+        with st.expander("View original document text"):
+            st.text_area(
+                "Original Text",
+                value=original_text,
+                height=200,
+                disabled=True,
+                key="preprocessing_original_text"
+            )
+
+        st.divider()
+
+        # ------------------------------------------
+        # PREPROCESSING OPTIONS
+        # ------------------------------------------
+
+        st.subheader("Preprocessing Configuration")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            lowercase = st.checkbox(
+                "Convert to lowercase",
+                value=True,
+                key="preprocess_lowercase"
+            )
+
+            remove_punctuation = st.checkbox(
+                "Remove punctuation",
+                value=True,
+                key="preprocess_punctuation"
+            )
+
+            remove_stopwords = st.checkbox(
+                "Remove stopwords",
+                value=True,
+                key="preprocess_stopwords"
+            )
+
+        with col2:
+
+            hyphen_method = st.selectbox(
+                "Hyphen handling",
+                ["split", "keep"],
+                format_func=lambda value: (
+                    "Split hyphenated words"
+                    if value == "split"
+                    else "Keep hyphenated words"
+                ),
+                key="preprocess_hyphen"
+            )
+
+            normalization = st.selectbox(
+                "Word normalization",
+                [
+                    "none",
+                    "stemming",
+                    "lemmatization"
+                ],
+                format_func=lambda value: {
+                    "none": "No normalization",
+                    "stemming": "Stemming",
+                    "lemmatization": "Lemmatization"
+                }[value],
+                key="preprocess_normalization"
+            )
+
+        st.caption(
+            "Stemming and lemmatization are mutually exclusive "
+            "normalization options."
+        )
+
+        # ------------------------------------------
+        # RUN PREPROCESSING
+        # ------------------------------------------
+
+        if st.button(
+            "Run Preprocessing",
+            type="primary",
+            key="run_preprocessing"
+        ):
+
+            result = preprocess_text(
+                original_text,
+                lowercase=lowercase,
+                punctuation=remove_punctuation,
+                stopword_removal=remove_stopwords,
+                hyphen_method=hyphen_method,
+                normalization=normalization
+            )
+
+            st.session_state.preprocessing_result = result
+
+            st.session_state.preprocessing_document_id = selected_id
+
+        # ------------------------------------------
+        # DISPLAY PREPROCESSING OUTPUT
+        # ------------------------------------------
+
+        result = st.session_state.preprocessing_result
+
+        if (
+            result is not None
+            and st.session_state.preprocessing_document_id == selected_id
+        ):
+
+            st.divider()
+
+            st.subheader("Preprocessing Output")
+
+            metric1, metric2, metric3, metric4 = st.columns(4)
+
+            metric1.metric(
+                "Original Words",
+                result["original_word_count"]
+            )
+
+            metric2.metric(
+                "Tokens",
+                result["token_count"]
+            )
+
+            metric3.metric(
+                "Final Words",
+                result["final_word_count"]
+            )
+
+            metric4.metric(
+                "Unique Terms",
+                result["unique_terms"]
+            )
+
+            st.divider()
+
+            st.markdown("**1. Tokens after tokenization and hyphen handling**")
+
+            st.text_area(
+                "Tokens",
+                value=" ".join(result["tokens"]),
+                height=120,
+                disabled=True,
+                key="output_tokens"
+            )
+
+            st.markdown("**2. Tokens after stopword removal**")
+
+            st.text_area(
+                "After Stopword Removal",
+                value=" ".join(result["tokens_after_stopwords"]),
+                height=120,
+                disabled=True,
+                key="output_stopwords"
+            )
+
+            st.markdown("**3. Final processed tokens**")
+
+            st.text_area(
+                "Final Processed Text",
+                value=result["processed_text"],
+                height=150,
+                disabled=True,
+                key="output_processed"
+            )
+
+            st.success(
+                f"Preprocessing completed using "
+                f"'{normalization}' normalization."
+            )
+
+        # ------------------------------------------
+        # STEMMING VS LEMMATIZATION
+        # ------------------------------------------
+
+        st.divider()
+
+        st.subheader("Stemming vs Lemmatization")
+
+        st.write(
+            "This experiment processes the same document using both "
+            "techniques with identical lowercasing, punctuation, "
+            "stopword, and hyphen settings."
+        )
+
+        if st.button(
+            "Compare Stemming and Lemmatization",
+            key="compare_normalization"
+        ):
+
+            comparison = compare_stemming_lemmatization(
+                original_text
+            )
+
+            st.session_state.normalization_comparison = comparison
+            st.session_state.normalization_comparison_document = selected_id
+
+        comparison = st.session_state.get(
+            "normalization_comparison"
+        )
+
+        comparison_document = st.session_state.get(
+            "normalization_comparison_document"
+        )
+
+        if comparison is not None and comparison_document == selected_id:
+
+            stemming_result = comparison["stemming"]
+            lemmatization_result = comparison["lemmatization"]
+
+            stem_col, lemma_col = st.columns(2)
+
+            with stem_col:
+
+                st.markdown("**Stemming (Porter Stemmer)**")
+
+                st.text_area(
+                    "Stemmed Tokens",
+                    value=" ".join(
+                        stemming_result["processed_tokens"]
+                    ),
+                    height=180,
+                    disabled=True,
+                    key="comparison_stemming"
+                )
+
+                st.metric(
+                    "Unique Stemmed Terms",
+                    stemming_result["unique_terms"]
+                )
+
+            with lemma_col:
+
+                st.markdown("**Lemmatization (WordNet)**")
+
+                st.text_area(
+                    "Lemmatized Tokens",
+                    value=" ".join(
+                        lemmatization_result["processed_tokens"]
+                    ),
+                    height=180,
+                    disabled=True,
+                    key="comparison_lemmatization"
+                )
+
+                st.metric(
+                    "Unique Lemmatized Terms",
+                    lemmatization_result["unique_terms"]
+                )
+
+            st.info(
+                "A difference in the number of unique terms shows "
+                "how each technique normalizes vocabulary. It does "
+                "not, by itself, prove which technique gives better "
+                "retrieval quality. We will evaluate retrieval "
+                "effectiveness in the experiment phase."
+            )
+
+
+# --------------------------------------------------
+# 7. PLACEHOLDER PAGES FOR FUTURE MODULES
+# --------------------------------------------------
 
 elif page == "Index Explorer":
 
     st.header("Index Explorer")
 
     st.info(
-        "Inverted index will be implemented in the next phase."
+        "Inverted index creation and exploration will be implemented "
+        "in the next phase."
     )
 
-
-# ==================================================
-# 9. SEARCH
-# ==================================================
 
 elif page == "Search":
 
     st.header("Search Documents")
 
     st.info(
-        "Search functionality will be implemented later."
+        "Search functionality will be implemented in a later phase."
     )
 
-
-# ==================================================
-# 10. PHRASE SEARCH
-# ==================================================
 
 elif page == "Phrase Search":
 
@@ -441,10 +643,6 @@ elif page == "Phrase Search":
     )
 
 
-# ==================================================
-# 11. BST VS B-TREE
-# ==================================================
-
 elif page == "BST vs B-Tree":
 
     st.header("Dictionary Search")
@@ -453,10 +651,6 @@ elif page == "BST vs B-Tree":
         "BST and B-Tree comparison will be implemented later."
     )
 
-
-# ==================================================
-# 12. TOLERANT RETRIEVAL
-# ==================================================
 
 elif page == "Tolerant Retrieval":
 
@@ -467,14 +661,11 @@ elif page == "Tolerant Retrieval":
     )
 
 
-# ==================================================
-# 13. EXPERIMENTAL RESULTS
-# ==================================================
-
 elif page == "Experimental Results":
 
     st.header("Experimental Results")
 
     st.info(
-        "Experimental dashboard will be implemented later."
+        "Experimental dashboard and compulsory inferences "
+        "will be implemented later."
     )
