@@ -1,28 +1,35 @@
 
 import re
-import nltk
+import string
 
-from nltk.corpus import stopwords
+import nltk
+from nltk.corpus import stopwords, wordnet
 from nltk.stem import PorterStemmer, WordNetLemmatizer
 
 
-# ==================================================
+# --------------------------------------------------
 # 1. INITIALIZE NLP RESOURCES
-# ==================================================
+# --------------------------------------------------
 
 def initialize_nltk():
+    """
+    Download the NLTK resources required by this module.
+    NLTK downloads are performed only when a resource is missing.
+    """
 
-    resources = {
-        "corpora/stopwords": "stopwords",
-        "corpora/wordnet": "wordnet",
-        "corpora/omw-1.4": "omw-1.4"
-    }
+    resources = [
+        ("corpora/stopwords", "stopwords"),
+        ("corpora/wordnet", "wordnet"),
+        ("corpora/omw-1.4", "omw-1.4"),
+        (
+            "taggers/averaged_perceptron_tagger_eng",
+            "averaged_perceptron_tagger_eng"
+        )
+    ]
 
-    for resource_path, download_name in resources.items():
-
+    for resource_path, download_name in resources:
         try:
             nltk.data.find(resource_path)
-
         except LookupError:
             nltk.download(download_name, quiet=True)
 
@@ -30,282 +37,229 @@ def initialize_nltk():
 initialize_nltk()
 
 
-# ==================================================
-# 2. INITIALIZE PROCESSING TOOLS
-# ==================================================
+# --------------------------------------------------
+# 2. INITIALIZE PREPROCESSING OBJECTS
+# --------------------------------------------------
+
+STEMMER = PorterStemmer()
+LEMMATIZER = WordNetLemmatizer()
 
 STOP_WORDS = set(stopwords.words("english"))
 
-STEMMER = PorterStemmer()
 
-LEMMATIZER = WordNetLemmatizer()
-
-
-# ==================================================
+# --------------------------------------------------
 # 3. TOKENIZATION
-# ==================================================
+# --------------------------------------------------
 
 def tokenize(text):
-
     """
-    Split text into individual tokens.
-
-    Hyphenated words remain together at this stage.
+    Extract word tokens while retaining internal hyphens.
+    Example: state-of-the-art remains one token initially.
     """
 
-    return re.findall(
-        r"\b[\w]+(?:-[\w]+)*\b",
-        text,
-        flags=re.UNICODE
-    )
+    return re.findall(r"\b[\w]+(?:-[\w]+)*\b", text)
 
 
-# ==================================================
-# 4. LOWERCASE CONVERSION
-# ==================================================
+# --------------------------------------------------
+# 4. HYPHEN HANDLING
+# --------------------------------------------------
 
-def convert_to_lowercase(tokens):
-
-    return [
-        token.lower()
-        for token in tokens
-    ]
-
-
-# ==================================================
-# 5. HYPHEN HANDLING
-# ==================================================
-
-def handle_hyphens(text, method="split"):
-
+def handle_hyphens(tokens, method="split"):
     """
-    Supported methods:
-
-    split  : state-of-the-art -> state of the art
-    remove : state-of-the-art -> stateoftheart
-    keep   : state-of-the-art -> state-of-the-art
+    split: state-of-the-art -> state, of, the, art
+    keep:  state-of-the-art remains one token
     """
 
-    if method == "split":
+    processed_tokens = []
 
-        return text.replace("-", " ")
+    for token in tokens:
 
-    elif method == "remove":
+        if method == "split" and "-" in token:
+            processed_tokens.extend(
+                part for part in token.split("-") if part
+            )
 
-        return text.replace("-", "")
+        else:
+            processed_tokens.append(token)
 
-    elif method == "keep":
-
-        return text
-
-    else:
-
-        raise ValueError(
-            "Hyphen method must be split, remove or keep."
-        )
+    return processed_tokens
 
 
-# ==================================================
-# 6. STOPWORD REMOVAL
-# ==================================================
+# --------------------------------------------------
+# 5. WORDNET POS MAPPING
+# --------------------------------------------------
 
-def remove_stopwords(tokens):
-
-    return [
-        token
-        for token in tokens
-        if token.lower() not in STOP_WORDS
-    ]
-
-
-# ==================================================
-# 7. PUNCTUATION AND SPECIAL CHARACTER HANDLING
-# ==================================================
-
-def remove_punctuation(text):
-
+def get_wordnet_pos(treebank_tag):
     """
-    Keep letters, digits, whitespace and hyphens.
-    Remove punctuation and other special characters.
+    Convert Penn Treebank POS tags into WordNet POS tags.
     """
 
-    return re.sub(
-        r"[^\w\s-]",
-        " ",
-        text,
-        flags=re.UNICODE
-    )
+    if treebank_tag.startswith("J"):
+        return wordnet.ADJ
+
+    if treebank_tag.startswith("V"):
+        return wordnet.VERB
+
+    if treebank_tag.startswith("R"):
+        return wordnet.ADV
+
+    return wordnet.NOUN
 
 
-# ==================================================
-# 8. STEMMING
-# ==================================================
+# --------------------------------------------------
+# 6. LEMMATIZATION
+# --------------------------------------------------
 
-def apply_stemming(tokens):
-
+def lemmatize_tokens(tokens):
     """
-    Porter Stemming.
+    Apply POS-aware WordNet lemmatization.
 
-    Example:
-    running -> run
-    studies -> studi
-    """
-
-    return [
-        STEMMER.stem(token)
-        for token in tokens
-    ]
-
-
-# ==================================================
-# 9. LEMMATIZATION
-# ==================================================
-
-def apply_lemmatization(tokens):
-
-    """
-    WordNet Lemmatization.
-
-    Default POS is noun.
-
-    Example:
-    studies -> study
-    cars -> car
+    If POS tagging is unavailable, fall back to
+    the default noun-based lemmatization.
     """
 
-    return [
-        LEMMATIZER.lemmatize(token)
-        for token in tokens
-    ]
+    try:
+        tagged_tokens = nltk.pos_tag(tokens)
+
+        return [
+            LEMMATIZER.lemmatize(
+                token,
+                get_wordnet_pos(tag)
+            )
+            for token, tag in tagged_tokens
+        ]
+
+    except LookupError:
+        return [
+            LEMMATIZER.lemmatize(token)
+            for token in tokens
+        ]
 
 
-# ==================================================
-# 10. COMPLETE PREPROCESSING PIPELINE
-# ==================================================
+# --------------------------------------------------
+# 7. MAIN PREPROCESSING PIPELINE
+# --------------------------------------------------
 
 def preprocess_text(
     text,
     lowercase=True,
     punctuation=True,
-    hyphen_method="split",
     stopword_removal=True,
-    stemming=False,
-    lemmatization=False
+    hyphen_method="split",
+    normalization="none"
 ):
-
     """
-    Apply selected preprocessing operations.
+    Apply configurable preprocessing to input text.
 
-    Returns intermediate and final outputs.
+    normalization:
+        none
+        stemming
+        lemmatization
     """
 
-    if stemming and lemmatization:
+    if not isinstance(text, str):
+        text = str(text)
 
-        raise ValueError(
-            "Select either stemming or lemmatization, not both."
-        )
+    original_word_count = len(text.split())
 
-    # Step 1: Hyphen handling
-    processed_text = handle_hyphens(
-        text,
-        hyphen_method
-    )
+    processed_text = text
 
-    # Step 2: Punctuation removal
-    if punctuation:
+    # Step 1: Lowercasing
+    if lowercase:
+        processed_text = processed_text.lower()
 
-        processed_text = remove_punctuation(
-            processed_text
-        )
-
-    # Step 3: Tokenization
+    # Step 2: Tokenization
     tokens = tokenize(processed_text)
 
-    # Step 4: Lowercase conversion
-    if lowercase:
+    # Step 3: Hyphen handling
+    tokens = handle_hyphens(
+        tokens,
+        method=hyphen_method
+    )
 
-        tokens = convert_to_lowercase(tokens)
+    # Step 4: Punctuation removal
+    if punctuation:
+        cleaned_tokens = []
 
-    tokens_after_lowercase = tokens.copy()
+        for token in tokens:
+            cleaned_token = token.translate(
+                str.maketrans("", "", string.punctuation)
+            )
+
+            if cleaned_token:
+                cleaned_tokens.append(cleaned_token)
+
+        tokens = cleaned_tokens
 
     # Step 5: Stopword removal
     if stopword_removal:
-
-        tokens = remove_stopwords(tokens)
-
-    tokens_after_stopwords = tokens.copy()
+        tokens_after_stopwords = [
+            token for token in tokens
+            if token not in STOP_WORDS
+        ]
+    else:
+        tokens_after_stopwords = tokens.copy()
 
     # Step 6: Stemming or lemmatization
-    if stemming:
+    if normalization == "stemming":
 
-        tokens = apply_stemming(tokens)
+        final_tokens = [
+            STEMMER.stem(token)
+            for token in tokens_after_stopwords
+        ]
 
-    elif lemmatization:
+    elif normalization == "lemmatization":
 
-        tokens = apply_lemmatization(tokens)
+        final_tokens = lemmatize_tokens(
+            tokens_after_stopwords
+        )
+
+    else:
+        final_tokens = tokens_after_stopwords.copy()
 
     return {
-
         "original_text": text,
-
-        "tokens": tokens_after_lowercase,
-
+        "tokens": tokens,
         "tokens_after_stopwords": tokens_after_stopwords,
-
-        "processed_tokens": tokens,
-
-        "processed_text": " ".join(tokens),
-
-        "original_word_count": len(text.split()),
-
-        "token_count": len(tokens_after_lowercase),
-
-        "final_word_count": len(tokens),
-
-        "unique_terms": len(set(tokens))
-
+        "processed_tokens": final_tokens,
+        "processed_text": " ".join(final_tokens),
+        "original_word_count": original_word_count,
+        "token_count": len(tokens),
+        "final_word_count": len(final_tokens),
+        "unique_terms": len(set(final_tokens))
     }
 
 
-# ==================================================
-# 11. STEMMING VS LEMMATIZATION COMPARISON
-# ==================================================
+# --------------------------------------------------
+# 8. STEMMING VS LEMMATIZATION COMPARISON
+# --------------------------------------------------
 
 def compare_stemming_lemmatization(text):
-
     """
-    Process identical text using both techniques.
-    Common preprocessing is applied to both.
+    Process the same text using stemming and lemmatization.
+    All other preprocessing settings remain identical.
     """
 
     common_options = {
-
         "lowercase": True,
-
         "punctuation": True,
-
-        "hyphen_method": "split",
-
-        "stopword_removal": True
-
+        "stopword_removal": True,
+        "hyphen_method": "split"
     }
 
     stemming_result = preprocess_text(
         text,
-        **common_options,
-        stemming=True
+        normalization="stemming",
+        **common_options
     )
 
     lemmatization_result = preprocess_text(
         text,
-        **common_options,
-        lemmatization=True
+        normalization="lemmatization",
+        **common_options
     )
 
     return {
-
         "stemming": stemming_result,
-
         "lemmatization": lemmatization_result
-
     }
