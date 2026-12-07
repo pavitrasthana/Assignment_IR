@@ -2,12 +2,12 @@
 
 An interactive Streamlit-based Information Retrieval (IR) application developed for the BITS Pilani M.Tech Data Science & Engineering — Information Retrieval Assignment 1.
 
-> **Current status:** Document collection, multi-format upload/extraction, persistent local upload storage, and text preprocessing are implemented. Indexing, retrieval, phrase search, tree comparisons, tolerant retrieval, and the experimental dashboard are planned. Unimplemented pages may currently show placeholders.
+> **Current status:** Document collection, multi-format upload/extraction, persistent local upload storage, and text preprocessing are implemented. Indexing, retrieval, phrase search, tree comparisons, tolerant retrieval, and the experimental dashboard are planned. Unimplemented pages may currently show placeholder messages.
 
 ## 1. Features
 
 ### Implemented
-- Load Cranfield `.txt` documents from `dataset/documents/`.
+- Download and prepare the Cranfield document collection using the included dataset downloader.
 - Upload and extract text from PDF, DOCX, TXT, CSV, XLSX, and XLSM files.
 - Preview extracted document text in Streamlit.
 - Persist uploaded originals and extracted text locally.
@@ -33,6 +33,7 @@ An interactive Streamlit-based Information Retrieval (IR) application developed 
 - python-docx
 - openpyxl
 - NLTK
+- ir_datasets (Cranfield dataset download)
 
 ## 3. Project Structure
 
@@ -46,6 +47,8 @@ ASG_IR/
 │   ├── document_loader.py
 │   ├── storage_manager.py
 │   └── preprocessing.py
+├── scripts/
+│   └── download_dataset.py
 ├── dataset/
 │   └── documents/
 │       ├── 1.txt
@@ -57,12 +60,12 @@ ASG_IR/
     └── documents.json
 ```
 
-The application creates the runtime `storage/` directories and metadata file when it starts. The project structure may expand as more IR modules are implemented.
+The `dataset/documents/` files are downloaded locally by the setup script; they do not need to be committed to the Git repository. The application creates the runtime `storage/` directories and metadata file when it starts. The project structure may expand as more IR modules are implemented.
 
 ## 4. Prerequisites
 - Python 3.10 or later
 - Git
-- Internet access on the first run for downloading NLTK language resources
+- Internet access to install Python packages, download the Cranfield collection, and obtain NLTK language resources on first run
 
 Check Python:
 
@@ -79,7 +82,7 @@ git clone <YOUR_GITHUB_REPOSITORY_URL>
 cd ASG_IR
 ```
 
-Replace the placeholder URL with your GitHub repository URL. Confirm that `dataset/documents/` exists after cloning; the current app expects this directory.
+Replace the placeholder URL with your GitHub repository URL.
 
 ## 6. Create and Activate a Virtual Environment
 
@@ -111,11 +114,41 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-The requirements file covers the currently implemented modules. Add dependencies there as future features are developed.
+The requirements file includes `ir-datasets`, which is used by the Cranfield dataset download script.
 
-## 8. Run the Application
+## 8. Download the Dataset (Required First-Time Setup)
 
-Run this command from the repository root (the folder containing `app.py`):
+The Cranfield documents are **not stored in this Git repository**. Each user must download the dataset once after installing the dependencies.
+
+From the repository root (the directory containing `app.py`), run:
+
+```bash
+python scripts/download_dataset.py
+```
+
+The script downloads/prepares the Cranfield collection and places the document text files in:
+
+```text
+dataset/documents/
+```
+
+Wait for the script to finish before starting the Streamlit application. You do not need to run the downloader every time you launch the app. Once the dataset files are present, they remain available locally.
+
+If the downloader fails, check your internet connection and confirm that the virtual environment is active and `ir-datasets` was installed:
+
+```bash
+pip show ir-datasets
+```
+
+Then retry:
+
+```bash
+python scripts/download_dataset.py
+```
+
+## 9. Run the Application
+
+Run this command from the repository root after completing the dataset download:
 
 ```bash
 streamlit run app.py
@@ -129,7 +162,28 @@ http://localhost:8501
 
 Stop the application with `Ctrl + C` in the terminal.
 
-## 9. First-Run NLTK Resources
+### Quick setup summary
+
+For a fresh clone on Windows Command Prompt:
+
+```bat
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd ASG_IR
+
+python -m venv venv
+venv\Scripts\activate
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+python scripts/download_dataset.py
+
+streamlit run app.py
+```
+
+For macOS/Linux, use `python3 -m venv venv` and `source venv/bin/activate` when creating and activating the environment.
+
+## 10. First-Run NLTK Resources
 
 The preprocessing module checks for and downloads required NLTK resources when it is imported. These include English stopwords, WordNet, Open Multilingual WordNet data, and the English averaged-perceptron POS tagger.
 
@@ -141,15 +195,17 @@ python -c "import nltk; nltk.download('stopwords'); nltk.download('wordnet'); nl
 
 Then restart the app.
 
-## 10. Using the Application
+## 11. Using the Application
 
 ### A. Document Collection
-1. Open **Document Collection** from the sidebar.
-2. Review the loaded document count.
-3. Select one or more supported files in the uploader.
-4. Click **Process and Add Documents**.
-5. Review upload results and the available-documents table.
-6. Select a document to preview extracted text.
+1. Complete the dataset download in Section 8.
+2. Run the application.
+3. Open **Document Collection** from the sidebar.
+4. Review the loaded document count.
+5. Select one or more supported files in the uploader.
+6. Click **Process and Add Documents**.
+7. Review upload results and the available-documents table.
+8. Select a document to preview extracted text.
 
 Uploaded originals are saved under `storage/uploads/`; extracted text is saved under `storage/extracted_text/`; metadata is stored in `storage/documents.json`.
 
@@ -165,23 +221,25 @@ Uploads are local to the machine or environment running the app. They are not au
 
 The current comparison displays vocabulary transformations. It does not yet calculate retrieval effectiveness; that evaluation will be implemented with the retrieval components. The number of unique terms alone is not a retrieval-quality score.
 
-## 11. Dataset Notes
+## 12. Dataset Notes
 
-The application loads every `.txt` file directly inside:
+The downloader prepares the Cranfield collection under:
 
 ```text
 dataset/documents/
 ```
 
-The current project collection contains 100 Cranfield text documents. Keep these files in this location when sharing or cloning the repository.
+The application loads every `.txt` file directly inside that directory. The current project uses 100 Cranfield text documents.
 
 The uploader additionally supports PDF, DOCX, TXT, CSV, XLSX, and XLSM. The assignment asks for at least 50 documents and a collection that includes formats such as Excel, PDF, and Word. Ensure the final dataset and demo evidence demonstrate multi-format ingestion; the Cranfield TXT files alone do not demonstrate that requirement.
 
-Check the license and redistribution terms of any dataset before publishing it in a public repository.
+The Cranfield collection is downloaded separately rather than committed to this repository. Users need internet access for the initial download. Check the dataset's applicable terms before redistributing or repackaging it.
 
-## 12. Storage and Git Recommendations
+## 13. Storage and Git Recommendations
 
-Runtime uploads, extracted documents, and local metadata should generally not be committed to a public repository. A suggested `.gitignore` is:
+Runtime uploads, extracted documents, and local metadata should generally not be committed to a public repository. The downloaded Cranfield data can also be excluded from Git because users obtain it through the downloader.
+
+A suggested `.gitignore` is:
 
 ```gitignore
 # Virtual environments
@@ -195,6 +253,9 @@ __pycache__/
 
 # Streamlit secrets
 .streamlit/secrets.toml
+
+# Downloaded dataset
+dataset/documents/*
 
 # Runtime uploads and extracted content
 storage/uploads/*
@@ -213,13 +274,13 @@ storage/documents_corrupted_backup.json
 Thumbs.db
 ```
 
+If you use this `.gitignore`, add `dataset/documents/.gitkeep` if you want Git to retain the empty dataset directory. The downloader should create the directory if it does not exist.
+
 The app creates the storage directories automatically. If you want Git to retain empty storage directories, add a `.gitkeep` file inside each directory.
 
 Do not commit private documents, credentials, API keys, or sensitive uploaded content.
 
-The `dataset/documents/` collection is separate from runtime uploads. Include it in the repository only if its license and repository size permit; otherwise document a separate dataset setup/download procedure.
-
-## 13. Troubleshooting
+## 14. Troubleshooting
 
 ### `ModuleNotFoundError`
 Activate the virtual environment and run:
@@ -228,11 +289,20 @@ Activate the virtual environment and run:
 pip install -r requirements.txt
 ```
 
-### Dataset directory not found
-Run Streamlit from the project root and confirm that `dataset/documents/` exists.
+### Dataset directory not found or empty
+Run the downloader from the repository root:
+
+```bash
+python scripts/download_dataset.py
+```
+
+Confirm that `.txt` files are present in `dataset/documents/`.
+
+### Dataset download fails
+Check internet access, activate the project virtual environment, confirm `ir-datasets` is installed, and retry the downloader.
 
 ### NLTK resource or POS tagger error
-Run the NLTK download command in Section 9 and restart Streamlit.
+Run the NLTK download command in Section 10 and restart Streamlit.
 
 ### PDF extraction errors
 Check that the PDF is readable and contains selectable text. Image-only/scanned PDFs may require OCR, which is not currently included.
@@ -247,11 +317,12 @@ Use another port:
 streamlit run app.py --server.port 8502
 ```
 
-## 14. Development Status
+## 15. Development Status
 
 | Component | Status |
 |---|---|
 | Streamlit project setup and navigation | Implemented |
+| Cranfield dataset download script | Implemented |
 | Document collection and upload | Implemented |
 | Persistent upload storage and duplicate detection | Implemented |
 | PDF, DOCX, TXT, CSV, XLSX, XLSM extraction | Implemented |
@@ -266,14 +337,14 @@ streamlit run app.py --server.port 8502
 
 Update this table as each module is implemented and tested.
 
-## 15. Assignment Context
+## 16. Assignment Context
 
 This project is being developed for the BITS Pilani Work Integrated Learning Programmes Division, M.Tech Data Science & Engineering, Information Retrieval (Merged) Assignment 1.
 
 The assignment requires an interactive Streamlit workflow, at least 50 documents including multiple document formats, preprocessing, phrase-query indexing, BST and B-Tree comparison, tolerant retrieval, experimental evidence, and written inferences.
 
-The final submission should include the Streamlit application code, dataset, report, screenshots or demo recording, and installation/run instructions.
+The final submission should include the Streamlit application code, dataset or dataset download instructions, report, screenshots or demo recording, and installation/run instructions.
 
-## 16. License
+## 17. License
 
 Add a license for your own code and verify the redistribution terms of datasets and third-party materials before publishing the repository.
