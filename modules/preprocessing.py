@@ -1,6 +1,5 @@
 
 import re
-import string
 
 import nltk
 from nltk.corpus import stopwords, wordnet
@@ -12,29 +11,29 @@ from nltk.stem import PorterStemmer, WordNetLemmatizer
 # --------------------------------------------------
 
 def initialize_nltk():
-    """
-    Download the NLTK resources required by this module.
-    NLTK downloads are performed only when a resource is missing.
-    """
-
+    """Ensure required NLTK data exists; do not make module import fail offline."""
     resources = [
         ("corpora/stopwords", "stopwords"),
         ("corpora/wordnet", "wordnet"),
         ("corpora/omw-1.4", "omw-1.4"),
-        (
-            "taggers/averaged_perceptron_tagger_eng",
-            "averaged_perceptron_tagger_eng"
-        )
+        ("taggers/averaged_perceptron_tagger_eng", "averaged_perceptron_tagger_eng"),
     ]
-
+    available = set()
     for resource_path, download_name in resources:
         try:
             nltk.data.find(resource_path)
+            available.add(download_name)
         except LookupError:
-            nltk.download(download_name, quiet=True)
+            try:
+                nltk.download(download_name, quiet=True)
+                nltk.data.find(resource_path)
+                available.add(download_name)
+            except Exception:
+                pass
+    return available
 
 
-initialize_nltk()
+NLTK_RESOURCES = initialize_nltk()
 
 
 # --------------------------------------------------
@@ -44,20 +43,27 @@ initialize_nltk()
 STEMMER = PorterStemmer()
 LEMMATIZER = WordNetLemmatizer()
 
-STOP_WORDS = set(stopwords.words("english"))
+# A small fallback keeps tokenization/indexing usable offline. The full NLTK
+# English list is used whenever its corpus is installed.
+_FALLBACK_STOP_WORDS = set("a an and are as at be been but by for from had has have he her hers him his i in into is it its me my of on or our ours she that the their theirs them they this to was we were what when where which who will with you your".split())
+try:
+    STOP_WORDS = set(stopwords.words("english"))
+except LookupError:
+    STOP_WORDS = _FALLBACK_STOP_WORDS
+
 
 
 # --------------------------------------------------
 # 3. TOKENIZATION
 # --------------------------------------------------
 
-def tokenize(text):
-    """
-    Extract word tokens while retaining internal hyphens.
-    Example: state-of-the-art remains one token initially.
-    """
-
-    return re.findall(r"\b[\w]+(?:-[\w]+)*\b", text)
+def tokenize(text, punctuation=True):
+    """Tokenize text. With punctuation=False, retain punctuation on tokens."""
+    if punctuation:
+        # Preserve internal hyphens for the separate hyphen policy.
+        cleaned = re.sub(r"[^\w\s-]", " ", text, flags=re.UNICODE)
+        return re.findall(r"[\w]+(?:-[\w]+)*", cleaned, flags=re.UNICODE)
+    return [token for token in re.findall(r"\S+", text) if re.search(r"[\w]", token)]
 
 
 # --------------------------------------------------
@@ -119,6 +125,8 @@ def lemmatize_tokens(tokens):
     """
 
     try:
+        # Trigger a clear error if WordNet data is unavailable.
+        LEMMATIZER.lemmatize("tests")
         tagged_tokens = nltk.pos_tag(tokens)
 
         return [
@@ -129,11 +137,13 @@ def lemmatize_tokens(tokens):
             for token, tag in tagged_tokens
         ]
 
-    except LookupError:
-        return [
-            LEMMATIZER.lemmatize(token)
-            for token in tokens
-        ]
+    except LookupError as exc:
+        try:
+            return [LEMMATIZER.lemmatize(token) for token in tokens]
+        except LookupError as wordnet_exc:
+            raise RuntimeError(
+                "WordNet data is missing. Run: python -m nltk.downloader wordnet omw-1.4 averaged_perceptron_tagger_eng"
+            ) from wordnet_exc
 
 
 # --------------------------------------------------
@@ -168,8 +178,9 @@ def preprocess_text(
     if lowercase:
         processed_text = processed_text.lower()
 
-    # Step 2: Tokenization
-    tokens = tokenize(processed_text)
+    # Step 2: Tokenization. Punctuation-off deliberately retains punctuation
+    # attached to terms, making the ablation measurable and reproducible.
+    tokens = tokenize(processed_text, punctuation=punctuation)
 
     # Step 3: Hyphen handling
     tokens = handle_hyphens(
@@ -177,19 +188,8 @@ def preprocess_text(
         method=hyphen_method
     )
 
-    # Step 4: Punctuation removal
-    if punctuation:
-        cleaned_tokens = []
-
-        for token in tokens:
-            cleaned_token = token.translate(
-                str.maketrans("", "", string.punctuation)
-            )
-
-            if cleaned_token:
-                cleaned_tokens.append(cleaned_token)
-
-        tokens = cleaned_tokens
+    # Step 4: Punctuation was handled during tokenization. Keeping this as
+    # a distinct pipeline stage documents the selected configuration.
 
     # Step 5: Stopword removal
     if stopword_removal:

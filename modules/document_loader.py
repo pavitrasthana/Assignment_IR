@@ -186,10 +186,8 @@ def load_cranfield_documents(
     folder = Path(directory)
 
     if not folder.exists():
-
-        raise FileNotFoundError(
-            f"Dataset directory not found: {folder}"
-        )
+        # An absent optional dataset should not prevent uploaded-file mode.
+        return documents
 
     for file_path in sorted(folder.glob("*.txt")):
 

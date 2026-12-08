@@ -142,7 +142,13 @@ def load_stored_documents():
     documents = {}
 
     for record in metadata:
-        extracted_path = BASE_DIR / record["extracted_file"]
+        relative_path = record.get("extracted_file")
+        document_id = record.get("document_id")
+        if not relative_path or not document_id:
+            continue
+        extracted_path = (BASE_DIR / relative_path).resolve()
+        if BASE_DIR.resolve() not in extracted_path.parents:
+            continue
 
         if not extracted_path.exists():
             continue
@@ -152,11 +158,9 @@ def load_stored_documents():
         except OSError:
             continue
 
-        document_id = record["document_id"]
-
         documents[document_id] = {
             "document_id": document_id,
-            "filename": record["filename"],
+            "filename": record.get("filename", f"{document_id}.txt"),
             "file_type": record.get("file_type", ""),
             "source": "uploaded",
             "text": text,
@@ -176,13 +180,15 @@ def get_storage_stats():
     extracted_size = 0
 
     for record in metadata:
-        original_path = BASE_DIR / record.get("original_file", "")
-        extracted_path = BASE_DIR / record.get("extracted_file", "")
+        original_value = record.get("original_file")
+        extracted_value = record.get("extracted_file")
+        original_path = (BASE_DIR / original_value).resolve() if original_value else None
+        extracted_path = (BASE_DIR / extracted_value).resolve() if extracted_value else None
 
-        if original_path.exists():
+        if original_path and BASE_DIR.resolve() in original_path.parents and original_path.exists():
             original_size += original_path.stat().st_size
 
-        if extracted_path.exists():
+        if extracted_path and BASE_DIR.resolve() in extracted_path.parents and extracted_path.exists():
             extracted_size += extracted_path.stat().st_size
 
     return {
